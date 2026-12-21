@@ -1,36 +1,45 @@
 # Version policy and major differences
 
-> **Development status: not stable.** SSHScript is under active development.
-> APIs, CLI options, configuration and data formats may change incompatibly
-> without a deprecation period. Pin the exact version or source revision,
-> review changes before upgrading, and validate your automation again.
+A version identifies the behavior of the Python API, CLI, and `.spy` scripts.
+Use the guide that matches the package or source revision you run.
 
-SSHScript aims to let engineers and AI reliably execute, understand, and take
-over automation. A version identifies a public execution contract, not a
-claim that a command or deployment is safe or successful.
+## Version compatibility
+
+SSHScript is actively developed. Releases may change APIs, CLI options,
+configuration, or data formats without a deprecation period. Even a minor
+release can introduce incompatible changes.
+
+1. Record the installed version with `sshscript --version`. For a source
+   checkout, also record the full commit and any local changes.
+2. Review the [changelog](https://github.com/iapyeh/sshscript/blob/release/CHANGELOG.md)
+   and the [version differences](#current-contracts) below for changes that
+   affect your automation.
+3. Test the target version before deployment. Check command results, timeout
+   handling, and cleanup, then verify the application outcome separately.
+4. Pin the tested version and dependencies in your lock file, or pin the
+   tested source commit.
 
 ## Current development policy
 
-SSHScript is still in development. Unless the maintainer explicitly requests
-backward compatibility, changes do not need to preserve older APIs, CLI behavior,
-configuration or data formats. Do not add compatibility layers, legacy aliases,
-or fallback/migration tools solely for old versions. Provide only brief notes on
-major differences and any necessary caller changes. Historical version and
-migration notes below record earlier contracts; they do not impose compatibility
-requirements on current development. Version selection and publication still
-require their existing authorization.
+Maintainers document major differences and required changes for Python and
+`.spy` callers. Historical migration notes describe earlier versions and
+do not guarantee continued support. Add compatibility layers, aliases, or
+migration tools only when the maintainer explicitly requests them.
+
+Pushing a source commit does not publish a GitHub Release or a PyPI package.
+Version selection and publication each require explicit authorization.
 
 ## Current contracts
 
 | Version | Contract and status |
 | --- | --- |
-| 3.1.5 | Published baseline described in API_GUIDE.md; one-shot Session commands return CommandResult, but persistent console calls return two live buffers. |
-| 4.0.2 | Previous production contract: completed console results, settings, managed jobs and authenticated-console handshakes; incompatible with parts of 3.1.5. |
-| 5.0.0 | Previous published contract: calling-host trust by default, explicit local/chain strategies and strict known_hosts file errors; preserves the 4.0 command execution contract. |
-| 6.0.0 | Previous release contract: interactive Python/dollar console, normal script completion with stop(), ScriptResult metadata, and removal of old exit/break APIs and control exceptions. |
 | 7.0.1 | Current source contract: the 7.0 execution API with resumable maintainer release/documentation workflows and clarified agent result-status guidance. |
-| 7.0.0 | Previous release contract: renamed, keyword-only connection options without aliases; hidden program input, console exit controls, diagnostics and terminal output defaults. Source publication does not publish a GitHub Release/PyPI package. |
+| 7.0.0 | Previous release contract: renamed, keyword-only connection options without aliases; hidden program input, console exit controls, diagnostics and terminal output defaults. |
 | 6.1.0 | Public Console(existing_session), host/agent updates, credential hooks, explicit ownership and cleanup/reuse status; unified CLI and corrected program Ctrl-C readiness. |
+| 6.0.0 | Previous release contract: interactive Python/dollar console, normal script completion with stop(), ScriptResult metadata, and removal of old exit/break APIs and control exceptions. |
+| 5.0.0 | Previous published contract: calling-host trust by default, explicit local/chain strategies and strict known_hosts file errors; preserves the 4.0 command execution contract. |
+| 4.0.2 | Previous production contract: completed console results, settings, managed jobs and authenticated-console handshakes; incompatible with parts of 3.1.5. |
+| 3.1.5 | Published baseline described in API_GUIDE.md; one-shot Session commands return CommandResult, but persistent console calls return two live buffers. |
 
 Version 4.0.1 introduced the published 4.0 contract after release validation.
 Version 4.0.2 is a documentation and link maintenance patch with the same public
@@ -168,13 +177,8 @@ or preserve old behavior solely because the selected release is minor.
   current production pipeline accepts only stable versions; prereleases use local
   artifacts/TestPyPI until a separate public prerelease channel is authorized.
 
-During the current development phase, older forms may be removed without a
-compatibility layer, deprecation period or migration implementation unless the
-maintainer explicitly requests those. Briefly note major differences for both
-Python and .spy callers. The numbering rules describe release labels, not a
-requirement to maintain old behavior during development. Do not reinterpret a
-timeout or transport failure as command success, or channel closure as confirmed
-remote termination.
+A timeout or transport failure does not establish command success. Channel
+closure alone does not confirm remote termination.
 
 Only _version.py owns the package version. Edit it in the designated
 working_branch directory on branch working_branch. Imports, CLI, wheel/sdist
@@ -245,4 +249,4 @@ Consult that artifact's version-labelled API guide before generating examples.
 Production gates reject prerelease/local versions before uploading; they never
 silently relabel development builds as stable.
 
-*Last modified: 2026-10-30 00:10:17*
+*Last modified: 2026-12-21 09:27:28*

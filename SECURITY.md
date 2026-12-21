@@ -2,13 +2,13 @@
 
 ## Supported versions
 
-Security fixes are provided for the latest SSHScript 3.1.x release. Fixes may
+Security fixes are provided for the latest SSHScript 7.0.x release. Fixes may
 require upgrading rather than being backported to an earlier patch. Older
 major/minor lines and development snapshots are unsupported.
 
 | Version | Supported |
 | --- | --- |
-| Latest 3.1.x | Yes |
+| Latest 7.0.x | Yes |
 | Earlier releases | No |
 
 The package requires Python 3.11 or newer. Public CI currently verifies Python
@@ -116,7 +116,7 @@ Verify a downloaded release against the manifest and, when the GitHub CLI is
 available, its provenance:
 
 ```sh
-gh attestation verify sshscript-3.1.4-py3-none-any.whl \
+gh attestation verify sshscript-7.0.1-py3-none-any.whl \
   --repo iapyeh/sshscript
 ```
 
@@ -126,4 +126,4 @@ unverified mirror. Provenance and automated checks reduce supply-chain risk;
 they do not establish that a script, command, or deployment is safe for a
 particular environment.
 
-*Last modified: 2026-10-24 13:17:19*
+*Last modified: 2026-12-21 09:48:45*

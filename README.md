@@ -1,17 +1,10 @@
 # SSHScript
 
-> **Development status: not stable.** SSHScript is under active development.
-> APIs, CLI options, configuration and data formats may change incompatibly
-> without a deprecation period. Pin the exact version or source revision,
-> review changes before upgrading, and validate your automation again.
+**Python automation for engineers and AI agents.**
 
-These examples describe the **7.0.1 source contract**. Use the matching
-source checkout or verified wheel. A source push does not publish a GitHub
-Release or PyPI package. See [the connection changes](VERSIONING.md).
-
-SSHScript 7.0.1: [borrow an existing Session for interactive operation](EMBEDDED_CONSOLE.md).
-Run `python3 -B sshscript.py console` from the development checkout.
-
+Run commands locally and over SSH with the same Python `Session` API.
+Keep a shell open across commands, interact with programs, and save each
+command’s output and exit status for later review.
 
 [![PyPI](https://img.shields.io/pypi/v/sshscript)](https://pypi.org/project/sshscript/)
 [![Python](https://img.shields.io/pypi/pyversions/sshscript)](https://pypi.org/project/sshscript/)
@@ -19,42 +12,85 @@ Run `python3 -B sshscript.py console` from the development checkout.
 [![CodeQL](https://github.com/iapyeh/sshscript/actions/workflows/codeql.yml/badge.svg?branch=release)](https://github.com/iapyeh/sshscript/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/iapyeh/sshscript/blob/release/LICENSE.txt)
 
-**AI agent ready automation for local and remote commands.**
+## Why SSHScript?
 
-SSHScript is a Python automation library for running commands locally and over
-SSH through one `Session` API. It provides an agent guide, a portable skill
-bundle, and copyable prompts to help your AI agent use its execution contract.
-Optional dollar syntax supports compact `.spy` automation files.
+- **Local and remote execution.** Use the same code for local processes,
+  remote commands, and nested SSH connections.
+- **Interactive sessions.** Use Python context managers to control the lifetime
+  of connections, privileged shells, and interactive programs.
+- **Structured results.** Inspect stdout, stderr, exit status, and host for each
+  completed command. Handle timeouts separately from nonzero exits.
+- **Python and optional dollar syntax.** Use ordinary Python functions and
+  packages, or write compact command sequences in [`.spy` files](#optional-dollar-syntax).
+- **AI agent integration.** Get started with a [guide, portable skill, and
+  setup prompts](#ai-agent-integration).
 
-SSHScript aims to help engineers and AI agents execute, understand, and hand
-off automation reliably: identify the execution host, retain each command's
-output and status, distinguish failure from timeout, and make cleanup and
-unknown termination explicit. A successful command exit is evidence about
-that command; verify the deployment or other application outcome separately.
+## 60-second local quickstart
 
-**Source contract: 7.0.1.** Use the matching source checkout or verified wheel.
-[Release notes](https://github.com/iapyeh/sshscript/blob/release/CHANGELOG.md)
-(development-stage project) · **Python:** 3.11 or newer · **Tested:** Python
-3.11–3.14 on Linux and macOS
+With [SSHScript installed](#install), run this example locally. It uses
+your current Python interpreter and requires no SSH server or credentials.
 
-[Documentation](https://iapyeh.github.io/sshscript/v3a/) ·
-[PyPI](https://pypi.org/project/sshscript/) ·
-[Changelog](https://github.com/iapyeh/sshscript/blob/release/CHANGELOG.md) ·
-[Security](https://github.com/iapyeh/sshscript/security/policy) ·
-[Support](https://github.com/iapyeh/sshscript/blob/release/SUPPORT.md)
+<!-- example: {"id":"readme-quickstart", "profile":"3.1.5", "stdout":"sshscript is ready\nexit code: 0\n"} -->
+```python
+import sys
 
-**Version 7.0.0** standardizes connection names without aliases and adds hidden
-program input, console exit controls and explicit error diagnostics.
-Public `Console(existing_session)` integration supports terminals,
-host applications and AI agents. Python variables, shell state and text programs
-persist; structured updates distinguish readiness, execution, failure and cleanup.
-Borrowed Sessions remain owned by the host. Credential/policy hooks and verified
-Session reuse keep integration explicit. Read the [integration contract](EMBEDDED_CONSOLE.md).
-Earlier 6.0 console internals, open()/execute() entry points and :help/:quit aliases
-are removed; use Console(session), submit(), help/quit and structured updates.
-The 5.0 host-key source and SSH/SFTP login identity contracts remain unchanged.
+from contextlib import closing
+from sshscript import Session
 
-## AI agent ready
+command = [
+    sys.executable,
+    "-c",
+    "print('sshscript is ready')",
+]
+
+with closing(Session()) as local:
+    stdout, stderr, exitcode = local.exec_command(
+        command,
+        shell=False,
+        check=True,
+    )
+    print(str(stdout).strip())
+    print(f"exit code: {exitcode}")
+```
+
+Expected output:
+
+```text
+sshscript is ready
+exit code: 0
+```
+
+For a remote example, see [First secure SSH connection](#first-secure-ssh-connection).
+
+## Install
+
+SSHScript requires Python 3.11 or newer. Installing in a virtual environment is
+recommended. To follow the examples in this guide, install SSHScript 7.0.1.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install "sshscript==7.0.1"
+sshscript --version
+```
+
+The optional `sshscript --check-updates` command queries PyPI and prints an
+upgrade command. It never installs an update.
+
+## Version compatibility
+
+SSHScript is actively developed. Releases may introduce breaking changes to
+APIs, CLI options, configuration, or data formats without a deprecation period.
+
+For reproducible automation, pin the exact package version and its dependencies
+in your lock file, or pin a full source commit and use its matching guides.
+Review the [changelog](https://github.com/iapyeh/sshscript/blob/release/CHANGELOG.md)
+and [version policy](VERSIONING.md) before upgrading, then retest your automation
+before deploying it.
+
+<a id="ai-agent-ready"></a>
+
+## AI agent integration
 
 **Give your agent one URL:**
 [SSHScript for AI Agents](https://iapyeh.github.io/sshscript/v3a/ai-agents/).
@@ -87,15 +123,26 @@ capabilities. See the [repository AI entry](AI_GUIDE.md),
 [agent guide](skills/sshscript/references/agent-guide.md) and
 [skill instructions](skills/sshscript/SKILL.md) for the source documents.
 
-## Test a version before release
+## Documentation
 
-A PR or candidate branch may contain changes that are not yet on `release` or
-PyPI. Follow [Testing an unreleased source snapshot](skills/sshscript/references/agent-guide.md#testing-an-unreleased-source-snapshot)
-for download/install commands and a reusable UI-agent prompt. Pin a full source
-commit, retain its matching documents, and generate the complete skill bundle
-from that same checkout. Updating only the Python package or `SKILL.md` leaves
-an agent with mismatched instructions. The guide also explains returning to
-`release` without merging candidate changes into an existing checkout.
+- [Documentation home](https://iapyeh.github.io/sshscript/v3a/) and [recommended API](API_GUIDE.md)
+- [Command results](#command-results) and [session settings](#session-settings-40)
+- [SSH configuration](#reusing-ssh-configuration) and [interactive Console integration](EMBEDDED_CONSOLE.md)
+- [Testing an unreleased version](#test-a-version-before-release)
+
+## What's new
+
+**7.0.1** keeps the 7.0 execution API, clarifies how agents should interpret
+exit status, and adds resumable release and documentation workflows for maintainers.
+
+**7.0.0** renamed connection options and added hidden program input, console
+exit controls, and clearer diagnostics. See the [connection changes](VERSIONING.md#700-connection-parameter-changes)
+and [console changes](VERSIONING.md#700-console-changes) before upgrading.
+
+To try the interactive console from a source checkout, run
+`python3 -B sshscript.py console`. Applications can also
+[open a Console with an existing Session](EMBEDDED_CONSOLE.md) while retaining
+ownership of the connection.
 
 ## Recommended API
 
@@ -116,86 +163,10 @@ unusable. Custom nested `command=` strings now require a bootstrap placeholder.
 See [authenticated console usage and migration](API_GUIDE.md#unreleased-authenticated-susudo-consoles)
 and [the cross-system test guide](src/sshscript/unittest/README.console-authentication.md).
 
-## Why SSHScript?
+## Command results
 
-- Prepare your AI agent with a dedicated guide, portable skill and setup prompts.
-- Use the same interface for local subprocesses and remote SSH commands.
-- Traverse nested SSH connections without rebuilding connection logic.
-- Keep ordinary Python functions, packages, exceptions, data processing, and
-  threading around your automation.
-- Scope connections, privilege changes, persistent shells, and interactive
-  programs with context managers.
-- Read stdout, stderr, and exit status directly after each command.
-- Add concise dollar syntax only where command-shaped notation improves a
-  script.
-
-## Install
-
-SSHScript requires Python 3.11 or newer. Installing in a virtual environment is
-recommended:
-
-```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python3 -m pip install --upgrade pip
-python3 -m pip install sshscript
-sshscript --version
-```
-
-On Python versions below 3.11, SSHScript stops before loading its features.
-The CLI reports the detected version and interpreter path without a traceback;
-importing the Python API raises `ImportError` with the same diagnostic.
-
-For a production deployment that requires repeatable dependency resolution,
-pin SSHScript and all transitive dependencies in your application's lock file.
-After 7.0.1 is published, pin this guide's package version with:
-
-```sh
-python3 -m pip install "sshscript==7.0.1"
-```
-
-Before publication, use an authorized exact source SHA and its matching guides
-through [the source-snapshot procedure](skills/sshscript/references/agent-guide.md#testing-an-unreleased-source-snapshot).
-A source commit does not publish a PyPI package. The optional
-`sshscript --check-updates` command queries PyPI and prints an upgrade command;
-it never installs an update by itself.
-
-## 60-second local quickstart
-
-Use the matching 7.0.1 source checkout or verified wheel for this guide.
-
-This example runs on 7.0.1 and retains compatibility with the 3.1.5 command API.
-The metadata below records that older compatibility baseline.
-
-<!-- example: {"id":"readme-quickstart", "profile":"3.1.5", "stdout":"sshscript is ready\nexit code: 0\n"} -->
-```python
-import sys
-
-from contextlib import closing
-from sshscript import Session
-
-command = [
-    sys.executable,
-    "-c",
-    "print('sshscript is ready')",
-]
-
-with closing(Session()) as local:
-    stdout, stderr, exitcode = local.exec_command(
-        command,
-        shell=False,
-        check=True,
-    )
-    print(str(stdout).strip())
-    print(f"exit code: {exitcode}")
-```
-
-Expected output:
-
-```text
-sshscript is ready
-exit code: 0
-```
+The [quickstart](#60-second-local-quickstart) uses the command API available
+since 3.1.5. The examples below use the same imports.
 
 `closing(Session())` closes the local Session when the block ends. Plain
 `with Session()` only activates a reusable local Session; it does not close it.
@@ -554,7 +525,7 @@ for runtime behavior.
 
 ## Release confidence and provenance
 
-The 3.1 release line uses the following public controls:
+The 7.0.x release line uses the following public controls:
 
 - CI on Linux and macOS with Python 3.11, 3.12, 3.13, and 3.14;
 - normal and optimized-mode tests, syntax smoke tests, compile checks, and a
@@ -567,7 +538,7 @@ The 3.1 release line uses the following public controls:
   attached to the GitHub Release.
 
 Download distributions from [PyPI](https://pypi.org/project/sshscript/) or the
-[GitHub Release](https://github.com/iapyeh/sshscript/releases/tag/v3.1.5), not
+[GitHub Releases](https://github.com/iapyeh/sshscript/releases), not
 from unverified mirrors. These controls establish tested behavior, artifact
 integrity, and release provenance; they are not a substitute for reviewing the
 automation you run or for validating your production environment.
@@ -576,7 +547,7 @@ automation you run or for validating your production environment.
 
 | Component | Current policy |
 | --- | --- |
-| SSHScript | Latest 3.1.x receives bug and security fixes |
+| SSHScript | Latest 7.0.x receives bug and security fixes |
 | Python | 3.11–3.14 are continuously tested |
 | Platforms | Current Linux and macOS releases |
 | SSH | OpenSSH integration is tested on Ubuntu; other servers are best effort |
@@ -585,6 +556,16 @@ automation you run or for validating your production environment.
 
 See the [support policy](https://github.com/iapyeh/sshscript/blob/release/SUPPORT.md)
 for scope, support channels, and the information needed in a useful bug report.
+
+## Test a version before release
+
+A PR or candidate branch may contain changes that are not yet on `release` or
+PyPI. Follow [Testing an unreleased source snapshot](skills/sshscript/references/agent-guide.md#testing-an-unreleased-source-snapshot)
+for download/install commands and a reusable UI-agent prompt. Pin a full source
+commit, retain its matching documents, and generate the complete skill bundle
+from that same checkout. Updating only the Python package or `SKILL.md` leaves
+an agent with mismatched instructions. The guide also explains returning to
+`release` without merging candidate changes into an existing checkout.
 
 ## Development and verification
 
@@ -621,8 +602,4 @@ without keeping an AI session running.
 SSHScript is released under the
 [MIT License](https://github.com/iapyeh/sshscript/blob/release/LICENSE.txt).
 
-For embedding an existing connected Session, see the new public
-[Console integration API](EMBEDDED_CONSOLE.md). CLI and embedding applications
-share one implementation; earlier 6.0 CLI compatibility is not maintained.
-
-*Last modified: 2026-10-30 00:10:17*
+*Last modified: 2026-12-21 09:48:45*

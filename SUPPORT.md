@@ -7,8 +7,8 @@ best-effort basis with no service-level agreement or guaranteed response time.
 
 | Component | Support level |
 | --- | --- |
-| Latest SSHScript 3.1.x | Bug and security fixes |
-| Earlier SSHScript releases | Unsupported; reproduce on the latest 3.1.x first |
+| Latest SSHScript 7.0.x | Bug and security fixes |
+| Earlier SSHScript releases | Unsupported; reproduce on the latest 7.0.x first |
 | Python 3.11–3.14 | Continuously tested in public CI |
 | Current Linux and macOS | Continuously tested for the credential-free suite |
 | OpenSSH on Ubuntu | Tested with disposable real-SSH integration |
@@ -38,7 +38,7 @@ Do not use a public issue for a suspected vulnerability. Follow
 
 ## Before opening a defect
 
-Confirm the problem on the latest 3.1.x release and collect version information:
+Confirm the problem on the latest 7.0.x release and collect version information:
 
 ```sh
 sshscript --version
@@ -79,8 +79,9 @@ systems.
 
 ## Production use
 
-Production/Stable describes the release maturity and public release gates; it
-is not a warranty for every host policy or automation task. Pin dependencies,
+Release checks cannot cover every host policy or automation task. Pin dependencies,
 review the automation, test against disposable representatives of the target
 systems, define timeouts and rollback behavior, and monitor exit status before
 rolling out privileged or destructive changes.
+
+*Last modified: 2026-12-21 09:48:45*
