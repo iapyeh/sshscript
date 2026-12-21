@@ -19,6 +19,7 @@ ROOT_FILES = [
     '.github/workflows/release.yml',
 ]
 TOOLS = [
+    'ci_scope.py',
     'release_manager.py', 'sync_ai_docs.py',
     'check_baseline_examples.py', 'sync_api_guide.py', 'check_public_types.py', 'prepare_release.py', 'check_release.py', 'run_checks.py',
     'publish_release.py', 'version_policy.py', 'setup_openssh_ci.sh', 'run_native_auth_ci.py',
