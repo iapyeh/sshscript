@@ -4,9 +4,11 @@ import sys
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / 'tools/prepare_release.py').is_file())
 sys.path.insert(0, str(ROOT / 'tools'))
+from ci_scope import classify
 from prepare_release import TESTS, prepare, validate_release_inputs, verify_sdist_tests
 
 
@@ -23,6 +25,31 @@ class ReleaseInputTests(unittest.TestCase):
         (root / 'MANIFEST.in').write_text(''.join(
             'include src/sshscript/unittest/' + name + '\n' for name in TESTS))
         return root, tests
+
+    @patch.dict('os.environ', GITHUB_EVENT_NAME='pull_request')
+    @patch('ci_scope.subprocess.call', return_value=0)
+    @patch('ci_scope.git')
+    def test_ci_requires_a_complete_document_only_diff(self, git, ancestor):
+        base, head = 'a' * 40, 'b' * 40
+        change = b':100644 100644 a b M\0'
+        readme = change + b'README.md\0'
+
+        def scope(raw):
+            git.side_effect = [base.encode(), raw]
+            return classify(base, head)
+
+        self.assertEqual(scope(readme), ['README.md'])
+        for extra in (change + b'package.py\0', change + b'.github/workflows/ci.yml\0',
+                      change + b'unknown.md\0', b':100644 000000 a b D\0SUPPORT.md\0',
+                      b':100644 120000 a b T\0SUPPORT.md\0'):
+            with self.subTest(extra=extra):
+                self.assertEqual(scope(readme + extra), [])
+        self.assertEqual(scope(b''), [])
+        self.assertEqual(classify('', head), [])
+        git.side_effect = [head.encode()]
+        self.assertEqual(classify(base, head), [])
+        ancestor.return_value = 1
+        self.assertEqual(scope(readme), [])
 
     def test_current_inputs_are_complete(self):
         validate_release_inputs(ROOT)

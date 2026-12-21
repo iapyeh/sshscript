@@ -40,8 +40,12 @@ Use `docs-prepare` and `docs-finish` to publish selected public Markdown documen
 from `working_branch` to GitHub's `release` branch. This workflow creates a local
 source commit, pushes a separate documentation PR, waits for existing required CI,
 and squash-merges that pinned PR. It does not change the version, create a tag,
-publish to PyPI, or run the version-release workflow. The current GitHub workflow
-still runs full CI for every PR; this command does not skip or bypass those checks.
+publish to PyPI, or run the version-release workflow. CI checks links, executable examples and
+version guidance for changes limited to regular Markdown files on the public
+allowlist outside `.github/`. Required matrix jobs verify these results before
+omitting product tests and builds. CodeQL uses the same classification and skips
+analysis only for these documentation changes. Manual and scheduled scans still run. Mixed changes, deletions,
+renames and CI changes run the full suite.
 The wait runs locally and consumes no AI tokens.
 
 Requirements are POSIX, Python 3.11+, Git, authenticated `gh`, and permission to
@@ -222,4 +226,4 @@ These credential-free gates can skip real OpenSSH tests. Such skips are not
 proof of native SSH/PAM/su/sudo compatibility; the separate OpenSSH jobs and
 native-system validation matrix still apply.
 
-*Last modified: 2026-10-29 16:26:49*
+*Last modified: 2026-12-21 10:25:07*
